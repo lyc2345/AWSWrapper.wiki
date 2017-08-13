@@ -1,18 +1,6 @@
 
+## Documetation
 
-```objective-c
-
-// Example
-AWSMobileClient *mobileClient = [AWSMobileClient sharedInstance];
-mobileClient.AWSCognitoUserPoolId = @"";
-mobileClient.AWSCognitoUserPoolClientId = @"";
-mobileClient.AWSCognitoUserPoolClientSecret = @"";
-mobileClient.AWSCognitoUserPoolRegion = AWSRegionUSEast1;
-mobileClient.CognitoPoolID = @"";
-
-```
-
-### Documetation
 **Login**
 
 ```objective-c
@@ -21,7 +9,7 @@ mobileClient.CognitoPoolID = @"";
              password:(NSString *)password
                 email:(NSString *)email
                   tel:(NSString *)telephone
-        waitToConfirm:(void(^)(NSString *destination))confirmAction
+        waitToConfirm:(void(^)(NSString *destination))waitToConfirmAction
               success:(void(^)())successHandler
                  fail:(void(^)(NSError *error))failHandler;
 
@@ -48,7 +36,7 @@ mobileClient.CognitoPoolID = @"";
 -(void)logout:(void(^)(id result, NSError *error))completion;
 ```
 
-**Example**
+**AWS Login Example**
 
 ```objective-c
 if (![LoginManager shared].isAWSLogin) {
@@ -62,21 +50,28 @@ if (![LoginManager shared].isAWSLogin) {
 
 ```objective-c
 // For Offline
--(void)loginOfflineWithUser:(NSString *)user password:(NSString *)password completion:(void(^)(NSError *error))completion;
+-(void)loginOfflineWithUser:(NSString *)user
+                   password:(NSString *)password
+                 completion:(void(^)(NSError *error))completion;
+
 -(void)logoutOfflineCompletion:(void(^)(NSError *error))completion;
 ```
 
 
-**Example**
+**Offline Login Example**
 
 ```objective-c
-if ([LoginManager shared].isLogin) {
+if (![LoginManager shared].isLogin) {
   [[LoginManager shared] loginOfflineWithUser: username password: password completion:^(NSError *error) {
     if (!error) {
       [weakSelf.navigationController popViewControllerAnimated: YES];
     }
   }];
 }
+
+[[LoginManager shared] logoutOfflineCompletion:^(NSError *error) {
+  NSLog(@"offline logout error: %@", error);
+}];
 
 ```
 
@@ -106,10 +101,11 @@ if ([LoginManager shared].isLogin) {
  Need to empty shadow when remoteHash is changed or nil.
  Otherwise, the data in current device may be deleted.
 
- @param isBookmark for identify Bookmark or History
+ @param isBookmark for identity Bookmark or History
+ @param identity for identityId to empty specific user's shadow.
  @return the shadow you actually set empty or nil.
  */
--(id)emptyShadowIsBookmark:(BOOL)isBookmark;
+-(id)emptyShadowIsBookmark:(BOOL)isBookmark ofIdentity:(NSString *)identity;
 
 @end
 
@@ -170,7 +166,7 @@ NSDictionary *shadow = {
                     
   
   [_dsync syncWithUserId: _userId
-               tableName: _tableName
+               tableName: @"Bookmark"
               dictionary: record
                   shadow: shadow
            shouldReplace: ^BOOL(id oldValue, id newValue) {
@@ -183,12 +179,14 @@ NSDictionary *shadow = {
 
 ```objective-c
 NSDictionary *diff = {
-                      @"_add": { },
+                      @"_add": { 
+                      
+                      },
                       @"_delete": {
-                                  Naruto =         {
+                                Naruto =         {
                                 author = 岸本齊史;
                                 url = https://zh.wikipedia.org/wiki/火影忍者;
-                            };
+                            }
                       },
                       @"_replace": {
                       
@@ -198,6 +196,7 @@ NSDictionary *diff = {
 
 
 ```objective-c
+// change format from dictionary to array, and primaryKey is @"comicName".
 NSArray *bookmarks = [DSWrapper arrayFromDict: self.localBookmark[@"_dicts"]];
 NSDictionary *bookmark = bookmarks[indexPath.row];
 /*
